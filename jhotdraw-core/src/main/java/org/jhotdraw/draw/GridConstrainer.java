@@ -44,11 +44,11 @@ public class GridConstrainer extends AbstractConstrainer {
     /**
      * The color for minor grid cells.
      */
-    private static Color minorColor = new Color(0xebebeb);
+    private Color minorColor = new Color(0xebebeb);
     /**
      * The color for major grid cells.
      */
-    private static Color majorColor = new Color(0xcacaca);
+    private Color majorColor = new Color(0xcacaca);
     /**
      * The spacing factor for a major grid cell.
      */
@@ -116,6 +116,9 @@ public class GridConstrainer extends AbstractConstrainer {
     }
 
     public void setWidth(double newValue) {
+        if (newValue <= 0) {
+            throw new IllegalArgumentException("Width must be > 0");
+        }
         double oldValue = width;
         width = newValue;
         firePropertyChange("width", oldValue, newValue);
@@ -123,6 +126,9 @@ public class GridConstrainer extends AbstractConstrainer {
     }
 
     public void setHeight(double newValue) {
+        if (newValue <= 0) {
+            throw new IllegalArgumentException("Height must be > 0");
+        }
         double oldValue = height;
         height = newValue;
         firePropertyChange("height", oldValue, newValue);
@@ -366,57 +372,89 @@ public class GridConstrainer extends AbstractConstrainer {
         fireStateChanged();
     }
 
+    public Color getMinorColor() {
+        return minorColor;
+    }
+
+    public void setMinorColor(Color newValue) {
+        Color oldValue = minorColor;
+        minorColor = newValue;
+        firePropertyChange("minorColor", oldValue, newValue);
+        fireStateChanged();
+    }
+
+    public Color getMajorColor() {
+        return majorColor;
+    }
+
+    public void setMajorColor(Color newValue) {
+        Color oldValue = majorColor;
+        majorColor = newValue;
+        firePropertyChange("majorColor", oldValue, newValue);
+        fireStateChanged();
+    }
+
     @Override
     public void draw(Graphics2D g, DrawingView view) {
-        if (isVisible) {
-            AffineTransform t = view.getDrawingToViewTransform();
-            Rectangle viewBounds = g.getClipBounds();
-            Rectangle2D.Double bounds = view.viewToDrawing(viewBounds);
-            Point2D.Double origin = constrainPoint(new Point2D.Double(bounds.x, bounds.y));
-            Point2D.Double point = new Point2D.Double();
-            Point2D.Double viewPoint = new Point2D.Double();
-            // vertical grid lines are only drawn, if they are at least two
-            // pixels apart on the view coordinate system.
-            if (width * view.getScaleFactor() > 2) {
-                g.setColor(minorColor);
-                for (int i = (int) (origin.x / width), m = (int) ((origin.x + bounds.width) / width) + 1; i <= m; i++) {
-                    g.setColor((i % majorGridSpacing == 0) ? majorColor : minorColor);
+        if (!isVisible) {
+            return;
+        }
+        AffineTransform t = view.getDrawingToViewTransform();
+        Rectangle viewBounds = g.getClipBounds();
+        Rectangle2D.Double bounds = view.viewToDrawing(viewBounds);
+        Point2D.Double origin = constrainPoint(new Point2D.Double(bounds.x, bounds.y));
+        double scaleFactor = view.getScaleFactor();
+        drawVerticalGridLines(g, t, viewBounds, bounds, origin, scaleFactor);
+        drawHorizontalGridLines(g, t, viewBounds, bounds, origin, scaleFactor);
+    }
+
+    private void drawVerticalGridLines(Graphics2D g, AffineTransform t,
+            Rectangle viewBounds, Rectangle2D.Double bounds,
+            Point2D.Double origin, double scaleFactor) {
+        Point2D.Double point = new Point2D.Double();
+        Point2D.Double viewPoint = new Point2D.Double();
+        if (width * scaleFactor > 2) {
+            for (int i = (int) (origin.x / width), m = (int) ((origin.x + bounds.width) / width) + 1; i <= m; i++) {
+                g.setColor((i % majorGridSpacing == 0) ? majorColor : minorColor);
+                point.x = width * i;
+                t.transform(point, viewPoint);
+                g.drawLine((int) viewPoint.x, viewBounds.y,
+                        (int) viewPoint.x, viewBounds.y + viewBounds.height);
+            }
+        } else if (width * majorGridSpacing * scaleFactor > 2) {
+            g.setColor(majorColor);
+            for (int i = (int) (origin.x / width), m = (int) ((origin.x + bounds.width) / width) + 1; i <= m; i++) {
+                if (i % majorGridSpacing == 0) {
                     point.x = width * i;
                     t.transform(point, viewPoint);
                     g.drawLine((int) viewPoint.x, viewBounds.y,
                             (int) viewPoint.x, viewBounds.y + viewBounds.height);
                 }
-            } else if (width * majorGridSpacing * view.getScaleFactor() > 2) {
-                g.setColor(majorColor);
-                for (int i = (int) (origin.x / width), m = (int) ((origin.x + bounds.width) / width) + 1; i <= m; i++) {
-                    if (i % majorGridSpacing == 0) {
-                        point.x = width * i;
-                        t.transform(point, viewPoint);
-                        g.drawLine((int) viewPoint.x, viewBounds.y,
-                                (int) viewPoint.x, viewBounds.y + viewBounds.height);
-                    }
-                }
             }
-            // horizontal grid lines are only drawn, if they are at least two
-            // pixels apart on the view coordinate system.
-            if (height * view.getScaleFactor() > 2) {
-                g.setColor(minorColor);
-                for (int i = (int) (origin.y / height), m = (int) ((origin.y + bounds.height) / height) + 1; i <= m; i++) {
-                    g.setColor((i % majorGridSpacing == 0) ? majorColor : minorColor);
+        }
+    }
+
+    private void drawHorizontalGridLines(Graphics2D g, AffineTransform t,
+            Rectangle viewBounds, Rectangle2D.Double bounds,
+            Point2D.Double origin, double scaleFactor) {
+        Point2D.Double point = new Point2D.Double();
+        Point2D.Double viewPoint = new Point2D.Double();
+        if (height * scaleFactor > 2) {
+            for (int i = (int) (origin.y / height), m = (int) ((origin.y + bounds.height) / height) + 1; i <= m; i++) {
+                g.setColor((i % majorGridSpacing == 0) ? majorColor : minorColor);
+                point.y = height * i;
+                t.transform(point, viewPoint);
+                g.drawLine(viewBounds.x, (int) viewPoint.y,
+                        viewBounds.x + viewBounds.width, (int) viewPoint.y);
+            }
+        } else if (height * majorGridSpacing * scaleFactor > 2) {
+            g.setColor(majorColor);
+            for (int i = (int) (origin.y / height), m = (int) ((origin.y + bounds.height) / height) + 1; i <= m; i++) {
+                if (i % majorGridSpacing == 0) {
                     point.y = height * i;
                     t.transform(point, viewPoint);
                     g.drawLine(viewBounds.x, (int) viewPoint.y,
                             viewBounds.x + viewBounds.width, (int) viewPoint.y);
-                }
-            } else if (height * majorGridSpacing * view.getScaleFactor() > 2) {
-                g.setColor(majorColor);
-                for (int i = (int) (origin.y / height), m = (int) ((origin.y + bounds.height) / height) + 1; i <= m; i++) {
-                    if (i % majorGridSpacing == 0) {
-                        point.y = height * i;
-                        t.transform(point, viewPoint);
-                        g.drawLine(viewBounds.x, (int) viewPoint.y,
-                                viewBounds.x + viewBounds.width, (int) viewPoint.y);
-                    }
                 }
             }
         }
