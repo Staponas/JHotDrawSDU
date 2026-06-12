@@ -40,7 +40,7 @@ public class GridConstrainer extends AbstractConstrainer {
      * Note: Grid cells are only drawn, if they are at least two pixels apart
      * on the view coordinate system.
      */
-    private boolean isVisible;
+    private boolean gridVisible;
     /**
      * The color for minor grid cells.
      */
@@ -100,7 +100,7 @@ public class GridConstrainer extends AbstractConstrainer {
         this.width = width;
         this.height = height;
         this.theta = theta;
-        this.isVisible = visible;
+        this.gridVisible = visible;
     }
 
     public double getWidth() {
@@ -115,6 +115,12 @@ public class GridConstrainer extends AbstractConstrainer {
         return theta;
     }
 
+    /**
+     * Sets the width of a minor grid cell.
+     *
+     * @param newValue the new cell width; must be greater than zero
+     * @throws IllegalArgumentException if {@code newValue} is zero or negative
+     */
     public void setWidth(double newValue) {
         if (newValue <= 0) {
             throw new IllegalArgumentException("Width must be > 0");
@@ -125,6 +131,12 @@ public class GridConstrainer extends AbstractConstrainer {
         fireStateChanged();
     }
 
+    /**
+     * Sets the height of a minor grid cell.
+     *
+     * @param newValue the new cell height; must be greater than zero
+     * @throws IllegalArgumentException if {@code newValue} is zero or negative
+     */
     public void setHeight(double newValue) {
         if (newValue <= 0) {
             throw new IllegalArgumentException("Height must be > 0");
@@ -344,14 +356,14 @@ public class GridConstrainer extends AbstractConstrainer {
         return super.toString() + "[" + width + "," + height + "]";
     }
 
-    public boolean isVisible() {
-        return isVisible;
+    public boolean isGridVisible() {
+        return gridVisible;
     }
 
-    public void setVisible(boolean newValue) {
-        boolean oldValue = isVisible;
-        isVisible = newValue;
-        firePropertyChange("visible", oldValue, newValue);
+    public void setGridVisible(boolean newValue) {
+        boolean oldValue = gridVisible;
+        gridVisible = newValue;
+        firePropertyChange("gridVisible", oldValue, newValue);
         fireStateChanged();
     }
 
@@ -396,7 +408,7 @@ public class GridConstrainer extends AbstractConstrainer {
 
     @Override
     public void draw(Graphics2D g, DrawingView view) {
-        if (!isVisible) {
+        if (!gridVisible) {
             return;
         }
         AffineTransform t = view.getDrawingToViewTransform();
@@ -462,7 +474,7 @@ public class GridConstrainer extends AbstractConstrainer {
 
     @Override
     public double constrainAngle(double angle, Figure... figure) {
-        // No step specified then no constraining
+        // theta == 0 means rotation snapping is disabled; return angle unchanged
         if (theta == 0) {
             return angle;
         }
